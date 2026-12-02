@@ -1,0 +1,57 @@
+[package]
+name = "searchcore"
+version = "0.1.0"
+edition = "2021"
+description = "High-performance document indexing and full-text search REST API"
+license = "MIT"
+
+[lib]
+name = "searchcore"
+path = "src/lib.rs"
+
+[[bin]]
+name = "searchcore"
+path = "src/main.rs"
+
+[dependencies]
+axum = { version = "0.7", features = ["macros"] }
+tokio = { version = "1", features = ["full"] }
+tower = { version = "0.4", features = ["util", "limit"] }
+tower-http = { version = "0.5", features = ["trace", "cors", "limit"] }
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+sqlx = { version = "0.7", features = ["runtime-tokio-rustls", "sqlite", "chrono", "uuid", "migrate", "macros"] }
+
+tantivy = "0.22"
+parking_lot = "0.12"
+dashmap = "5"
+
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+
+sha2 = "0.10"
+rand = "0.8"
+hex = "0.4"
+
+thiserror = "1"
+anyhow = "1"
+
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+dotenvy = "0.15"
+
+[dev-dependencies]
+tower = { version = "0.4", features = ["util"] }
+http-body-util = "0.1"
+tempfile = "3"
+
+[[bench]]
+name = "search_bench"
+harness = false
+
+[profile.release]
+opt-level = 3
+lto = true

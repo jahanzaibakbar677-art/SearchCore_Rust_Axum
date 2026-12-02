@@ -1,0 +1,122 @@
+[
+  {
+    "title": "Getting Started with Rust Ownership",
+    "description": "A beginner-friendly walkthrough of Rust's ownership model",
+    "content": "Ownership is Rust's most distinctive feature and it enables memory safety without a garbage collector. Every value in Rust has a variable that's called its owner. There can only be one owner at a time, and when the owner goes out of scope, the value is dropped. Understanding ownership, borrowing and lifetimes is the key to writing idiomatic, safe Rust code.",
+    "category": "guides"
+  },
+  {
+    "title": "Axum Routing Basics",
+    "description": "How request routing works in the Axum web framework",
+    "content": "Axum builds on top of Tokio and Hyper and uses Tower's Service trait to compose middleware. Routes are defined declaratively using the Router type, and extractors pull typed data out of the request such as the path, query string, JSON body, or request extensions set by earlier middleware.",
+    "category": "guides"
+  },
+  {
+    "title": "Full-Text Search with Tantivy",
+    "description": "An overview of building search indexes in Rust",
+    "content": "Tantivy is a full-text search engine library written in Rust, inspired by Apache Lucene. It supports fast indexing, phrase queries, fuzzy search, faceting and highlighting. Documents are organized into segments which are periodically merged for efficiency, and an IndexWriter batches changes until they are committed.",
+    "category": "guides"
+  },
+  {
+    "title": "SQLite for Application Metadata",
+    "description": "Why SQLite is a solid choice for a self-hosted API",
+    "content": "SQLite stores the entire database in a single file and requires no separate server process, which makes it an excellent choice for small to medium services. With Write-Ahead Logging enabled, SQLite can support reasonable levels of concurrent read and write access while keeping operational overhead near zero.",
+    "category": "guides"
+  },
+  {
+    "title": "Designing a Background Job Queue",
+    "description": "Patterns for asynchronous processing without external infrastructure",
+    "content": "A simple job queue can be implemented directly on top of a relational table: insert a row to enqueue work, use a transaction to atomically claim rows, and update status as work completes. This avoids an external message broker for workloads that fit comfortably on a single machine.",
+    "category": "architecture"
+  },
+  {
+    "title": "API Key Authentication Explained",
+    "description": "A practical approach to authenticating machine clients",
+    "content": "Unlike session cookies, API keys are well suited to machine-to-machine traffic. A common pattern is to generate a random high-entropy secret, hash it before storing it, and compare incoming key hashes on every request. The raw key is shown to the caller exactly once, at creation time.",
+    "category": "security"
+  },
+  {
+    "title": "Rate Limiting Strategies",
+    "description": "Fixed windows, sliding windows and token buckets compared",
+    "content": "A fixed-window rate limiter is simple to reason about but can allow bursts at window boundaries. A sliding window or token bucket smooths this out at the cost of extra bookkeeping. For a single-process service, an in-memory counter keyed by client identity is often good enough.",
+    "category": "architecture"
+  },
+  {
+    "title": "Indexing Pipeline Reliability",
+    "description": "Keeping a search index consistent with its source of truth",
+    "content": "Whenever a document changes, the safest approach is to enqueue an indexing job rather than updating the search index synchronously inside the request. This decouples write latency from indexing latency and makes retries straightforward when the underlying index is briefly unavailable.",
+    "category": "architecture"
+  },
+  {
+    "title": "Relevance Scoring Fundamentals",
+    "description": "How search engines decide which results come first",
+    "content": "Most full-text search engines score documents using a variant of TF-IDF or BM25, which rewards terms that are frequent in a document but rare across the whole collection. Boosting specific fields, such as the title, lets a search system prioritize matches that are more likely to reflect user intent.",
+    "category": "guides"
+  },
+  {
+    "title": "Docker Compose for Local Development",
+    "description": "Running a multi-service backend with one command",
+    "content": "Docker Compose lets a team describe an application's services, networks and volumes in a single YAML file and bring the whole stack up with one command. This is especially useful for backend services with external dependencies, giving every developer an identical local environment.",
+    "category": "devops"
+  },
+  {
+    "title": "Pagination Patterns in REST APIs",
+    "description": "Offset-based versus cursor-based pagination",
+    "content": "Offset-based pagination is simple to implement but can skip or repeat rows when the underlying data changes between requests. Cursor-based pagination avoids this by anchoring to a stable key, at the cost of not supporting arbitrary page jumps.",
+    "category": "guides"
+  },
+  {
+    "title": "Structured Logging for Backend Services",
+    "description": "Why structured logs beat plain text in production",
+    "content": "Structured logs emit key-value fields instead of free-form text, which makes them easy to filter, aggregate and alert on. The tracing crate in Rust supports structured, contextual logging with spans that follow a request through multiple async tasks.",
+    "category": "devops"
+  },
+  {
+    "title": "Graceful Shutdown for Async Servers",
+    "description": "Letting in-flight requests finish before exiting",
+    "content": "A graceful shutdown listens for a termination signal, stops accepting new connections, and waits for in-flight requests to complete before the process exits. For a service with a background worker, this is also the right moment to flush any pending writes to disk.",
+    "category": "architecture"
+  },
+  {
+    "title": "Choosing Between SQL and NoSQL for a Search API",
+    "description": "Why metadata and the search index are often separate stores",
+    "content": "A relational database is well suited to enforcing constraints such as ownership and uniqueness, while a dedicated search index is optimized for ranked, full-text queries. Splitting these concerns, rather than trying to do both in one store, is a common and pragmatic architecture.",
+    "category": "architecture"
+  },
+  {
+    "title": "Writing Idiomatic Error Types in Rust",
+    "description": "Centralizing error handling with thiserror and a shared enum",
+    "content": "Defining one application-wide error enum with thiserror keeps error handling consistent: each variant maps to exactly one HTTP status code, and the From conversions let every fallible operation propagate errors with the question mark operator instead of manual matching.",
+    "category": "guides"
+  },
+  {
+    "title": "Testing Axum Handlers Without a Running Server",
+    "description": "Using tower::ServiceExt::oneshot for fast integration tests",
+    "content": "Because an Axum Router implements Tower's Service trait, tests can call the router directly with a constructed Request and inspect the Response, without binding a real TCP listener. This keeps integration tests fast and fully in-process.",
+    "category": "testing"
+  },
+  {
+    "title": "Duplicate Detection via Content Hashing",
+    "description": "Catching accidental re-submissions before they reach the index",
+    "content": "Hashing the normalized title, description and content of an incoming document and comparing it against existing hashes for the same owner is a cheap way to reject exact duplicates without doing an expensive full-text similarity comparison.",
+    "category": "architecture"
+  },
+  {
+    "title": "Bulk Import Design for REST APIs",
+    "description": "Accepting many records in one request without an all-or-nothing failure",
+    "content": "A bulk endpoint should process every item independently and report a per-item outcome rather than failing the whole batch for one bad record. This makes partial success visible to the caller and avoids forcing a client to retry an entire large payload over a single validation error.",
+    "category": "guides"
+  },
+  {
+    "title": "Observability for a Small Backend Service",
+    "description": "What to measure even before you have real users",
+    "content": "Even a small service benefits from tracking request latency, error rates and background job throughput from day one. These numbers are cheap to collect and make it possible to notice a regression immediately instead of after a user complaint.",
+    "category": "devops"
+  },
+  {
+    "title": "Soft Deletes Versus Hard Deletes",
+    "description": "Why many APIs mark rows as deleted instead of removing them",
+    "content": "A soft delete sets a deleted_at timestamp instead of removing the row, which preserves history, makes recovery possible, and avoids foreign-key cascades firing unexpectedly. The trade-off is that every query must remember to filter out soft-deleted rows.",
+    "category": "architecture"
+  }
+]

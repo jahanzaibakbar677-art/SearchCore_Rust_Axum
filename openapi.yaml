@@ -1,0 +1,253 @@
+openapi: 3.0.3
+info:
+  title: SearchCore API
+  description: >
+    High-performance document indexing and full-text search REST API,
+    backed by SQLite for metadata and Tantivy for the search index.
+  version: "0.1.0"
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: Documents
+  - name: Search
+  - name: Index Administration
+  - name: Analytics
+  - name: Users
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+  schemas:
+    Document:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        owner_id: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        category: { type: string }
+        index_status: { type: string, enum: [pending, indexing, indexed, failed] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        content: { type: string, nullable: true }
+    CreateDocumentRequest:
+      type: object
+      required: [title, content]
+      properties:
+        title: { type: string, maxLength: 300 }
+        description: { type: string }
+        content: { type: string }
+        category: { type: string, default: uncategorized }
+    SearchHit:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        owner_id: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        category: { type: string }
+        score: { type: number, format: float }
+        title_snippet: { type: string, nullable: true }
+        description_snippet: { type: string, nullable: true }
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+        message: { type: string }
+
+security:
+  - ApiKeyAuth: []
+
+paths:
+  /healthz:
+    get:
+      summary: Liveness check
+      security: []
+      responses:
+        "200": { description: OK }
+
+  /api/documents:
+    post:
+      tags: [Documents]
+      summary: Create a document (queued for background indexing)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateDocumentRequest" }
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+        "409": { description: Duplicate document for this owner }
+    get:
+      tags: [Documents]
+      summary: List documents owned by the caller (or all, for admins)
+      parameters:
+        - in: query
+          name: category
+          schema: { type: string }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 20, maximum: 100 }
+        - in: query
+          name: offset
+          schema: { type: integer, default: 0 }
+      responses:
+        "200": { description: Paginated document list }
+
+  /api/documents/bulk:
+    post:
+      tags: [Documents]
+      summary: Bulk-import up to 500 documents in one request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                documents:
+                  type: array
+                  items: { $ref: "#/components/schemas/CreateDocumentRequest" }
+      responses:
+        "200": { description: Per-document creation/skip/failure summary }
+
+  /api/documents/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Documents]
+      summary: Fetch a single document, including its full content
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+        "403": { description: Not the owner and not an admin }
+        "404": { description: Not found }
+    put:
+      tags: [Documents]
+      summary: Update one or more fields; re-queues the document for indexing
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+    delete:
+      tags: [Documents]
+      summary: Soft-delete a document and remove it from the search index
+      responses:
+        "200": { description: Deleted }
+
+  /api/search:
+    get:
+      tags: [Search]
+      summary: Full-text search across title, description and content
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string }
+          description: Supports plain keywords, "quoted phrases", and field:term syntax (e.g. title:invoice)
+        - in: query
+          name: category
+          schema: { type: string }
+        - in: query
+          name: created_after
+          schema: { type: string, format: date-time }
+        - in: query
+          name: created_before
+          schema: { type: string, format: date-time }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 20, maximum: 100 }
+        - in: query
+          name: offset
+          schema: { type: integer, default: 0 }
+        - in: query
+          name: all_owners
+          schema: { type: boolean, default: false }
+          description: Admin-only - search across every owner's documents
+      responses:
+        "200":
+          description: Ranked search results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  query: { type: string }
+                  hits:
+                    type: array
+                    items: { $ref: "#/components/schemas/SearchHit" }
+                  total: { type: integer }
+                  took_ms: { type: integer }
+
+  /api/index/stats:
+    get:
+      tags: [Index Administration]
+      summary: "Admin-only: Tantivy document count vs. SQLite index-status breakdown"
+      responses:
+        "200": { description: Index health snapshot }
+
+  /api/index/reindex/{id}:
+    post:
+      tags: [Index Administration]
+      summary: "Admin-only: force one document back into the indexing queue"
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Queued }
+
+  /api/index/reindex-failed:
+    post:
+      tags: [Index Administration]
+      summary: "Admin-only: requeue every document currently marked failed"
+      responses:
+        "200": { description: Requeue count }
+
+  /api/analytics/search:
+    get:
+      tags: [Analytics]
+      summary: Total searches, average latency, and the most popular query terms
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer, default: 10, maximum: 50 }
+      responses:
+        "200": { description: Search analytics summary }
+
+  /api/analytics/indexing:
+    get:
+      tags: [Analytics]
+      summary: Cumulative indexing throughput, failure counts and current index size
+      responses:
+        "200": { description: Indexing analytics summary }
+
+  /api/users:
+    post:
+      tags: [Users]
+      summary: "Admin-only: provision a new API consumer; returns the raw API key once"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username]
+              properties:
+                username: { type: string }
+                role: { type: string, enum: [admin, user], default: user }
+      responses:
+        "200": { description: Created user plus one-time API key }
